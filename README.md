@@ -1,6 +1,10 @@
 # Miniroll
 
-Miniroll is an interactive Go CLI for provably fair games. It uses rejection sampling to avoid modulo bias when drawing a random number. For Dice, it reads the stream as consecutive unsigned 16-bit big-endian values. It skips values at or above 60,000 so each possible roll has exactly six candidate values. The first accepted value modulo 10,000 is the roll in hundredths. When a digest runs out, increment the counter and continue.
+Miniroll is an interactive Go CLI for provably fair games.
+
+It uses rejection sampling to avoid modulo bias when drawing a random number. For Dice, it reads the stream as consecutive unsigned 16-bit big-endian values. It skips values at or above 60,000 so each possible roll has exactly six candidate values. The first accepted value modulo 10,000 is the roll in hundredths. When a digest runs out, increment the counter and continue.
+
+Miniroll verifies each round immediately after printing its receipt. The standalone `verify` command checks saved receipts.
 
 ## Run
 
@@ -10,10 +14,10 @@ Requires Go 1.24 or newer. Run this command from the project root.
 go run ./cmd/miniroll
 ```
 
-Build Miniroll into the ignored `bin/` directory.
+Build both commands into the ignored `bin/` directory.
 
 ```sh
-go build -o bin/miniroll ./cmd/miniroll
+go build -o bin/ ./cmd/...
 ./bin/miniroll
 ```
 
@@ -32,11 +36,17 @@ Rolls range from `0.00` to `99.99` in steps of `0.01`. Under and Over are strict
 
 **Payout** is the total USDC returned to the player. A winning payout includes the stake. The quote shows both the potential payout and net profit on a win. Net profit is the payout minus the stake, calculated before rounding for display. A payout of 198.00 USDC on a stake of 100.00 USDC gives a net profit of 98.00 USDC. A loss pays 0.00 USDC.
 
-### Dice receipts
+## Verify offline
 
-Miniroll reports the server seed hash, reconstructed roll, win status, and payout checks. It also compares the receipt with the original round commitment. Verification stops at the first failure.
+Copy the **Receipt** JSON line between the dashed dividers and pass it as one quoted argument to `verify`.
 
-The receipt contains the round commitment, seeds, bet, and outcome. Replay checks that the revealed server seed hashes to `ServerSeedHash` and that the roll and payout follow from the recorded inputs. To verify which commitment was shown before play, retain the **Round commitment** separately and compare it with `Proof.RoundCommitment` in the receipt.
+```sh
+./bin/verify '<receipt JSON>'
+```
+
+Both commands report the server seed hash, reconstructed roll, win status, and payout checks. Miniroll also compares the receipt with the original round commitment. Verification stops at the first failure. The standalone command exits with `0` for a consistent receipt, `1` for a verification or output error, and `2` for incorrect usage.
+
+The receipt contains the round commitment, seeds, bet, and outcome. The standalone verifier checks that the revealed server seed hashes to `ServerSeedHash` and that the roll and payout follow from the recorded inputs. To verify which commitment was shown before play, retain the **Round commitment** separately and compare it with `Proof.RoundCommitment` in the receipt.
 
 Receipt JSON stores `Target` and `Roll` as non-negative integer hundredths, so `7059` means 70.59. It stores `Stake` and `Payout` as integer millionths of USDC, so `1000000` means 1 USDC.
 
@@ -50,4 +60,4 @@ This example receipt reconstructs `70.59`. A stake of 100.250001 USDC at `1.98x`
 
 ## Develop
 
-`cmd/miniroll` starts the interactive menu in `internal/cli`. `internal/dice` owns Dice rules, round state, receipt verification, and reporting. `internal/fairness` owns seed commitments, digest generation, and unbiased bounded sampling for any game.
+`cmd/miniroll` starts the interactive menu in `internal/cli`. The optional `cmd/verify` command reads saved receipts. Both use `internal/dice` for receipt verification and reporting. That package also owns Dice rules and round state. `internal/fairness` owns seed commitments, digest generation, and unbiased bounded sampling for any game.
