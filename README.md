@@ -60,4 +60,4 @@ This example receipt reconstructs `70.59`. A stake of 100.250001 USDC at `1.98x`
 
 ## Develop
 
-`cmd/miniroll` starts the interactive menu in `internal/cli`. The optional `cmd/verify` command reads saved receipts. Both use `internal/dice` for receipt verification and reporting. That package also owns Dice rules and round state. `internal/fairness` owns seed commitments, digest generation, and unbiased bounded sampling for any game.
+`cmd/miniroll` starts the interactive menu in `internal/cli`. The optional `cmd/verify` command reads saved receipts. Both use `internal/game/dice` for receipt verification and reporting. That package also owns Dice rules and round state. `internal/fairness` owns seed commitments, digest generation, and unbiased bounded sampling for any game.

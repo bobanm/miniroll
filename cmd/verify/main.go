@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"miniroll/internal/dice"
+	"miniroll/internal/game/dice"
 )
 
 func main() {

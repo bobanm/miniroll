@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"miniroll/internal/decimal"
-	"miniroll/internal/dice"
+	"miniroll/internal/game/dice"
 	"miniroll/internal/fairness"
 )
 
