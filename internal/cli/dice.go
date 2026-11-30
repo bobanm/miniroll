@@ -4,8 +4,8 @@ import (
 	"fmt"
 
 	"miniroll/internal/decimal"
+	"miniroll/internal/game"
 	"miniroll/internal/game/dice"
-	"miniroll/internal/fairness"
 )
 
 // playDice publishes the round commitment before collecting the bet and verifies
@@ -73,41 +73,13 @@ func playDice() error {
 		netLabel, decimal.Format(netAmount, decimal.USDCScale),
 	)
 
-	if err := term.printJSON("\nRECEIPT", receipt); err != nil {
-
-		return err
-	}
-
-	if err := receipt.WriteVerification(term.output, &commitment); err != nil {
-
-		return fmt.Errorf("automatic receipt verification failed: %w", err)
-	}
-
-	return nil
-}
-
-// readPlayerSeed hashes the player's exact input or generates a random seed for empty input.
-func readPlayerSeed() (fairness.Seed, error) {
-
-	line, err := term.readRawLine("Enter player seed text, or leave blank for a random seed > ")
-	if err != nil {
-
-		return fairness.Seed{}, err
-	}
-	if line == "" {
-
-		return fairness.GenerateRandomSeed(), nil
-	}
-
-	return fairness.DeriveSeedFromText(line), nil
+	return printAndVerifyReceipt(receipt, commitment)
 }
 
 // readDiceBet collects a direction, target, and stake and retries if the bet cannot be quoted.
 func readDiceBet() (dice.Bet, dice.Quote, error) {
 
-	minimum := decimal.Format(dice.MinimumStake, decimal.USDCScale)
-	stakePrompt := fmt.Sprintf("Stake in USDC (minimum %s) > ", minimum)
-
+	stakePrompt := fmt.Sprintf("Stake in USDC (minimum %s) > ", decimal.Format(game.MinimumStake, decimal.USDCScale))
 	for {
 		choice, err := term.choose("🔻 Under", "🔺 Over")
 		if err != nil {
@@ -140,30 +112,5 @@ func readDiceBet() (dice.Bet, dice.Quote, error) {
 		}
 
 		term.print("Invalid bet. %s.\n", err)
-	}
-}
-
-// readPositiveDecimal prompts for a positive scaled decimal.
-func readPositiveDecimal(prompt string, scale int) (int64, error) {
-
-	for {
-		line, err := term.readLine(prompt)
-		if err != nil {
-
-			return 0, err
-		}
-
-		value, err := decimal.Parse(line, scale)
-		if err != nil {
-			term.print("Invalid number. %s.\n", err)
-
-			continue
-		}
-		if value > 0 {
-
-			return value, nil
-		}
-
-		term.print("Enter a positive number.\n")
 	}
 }

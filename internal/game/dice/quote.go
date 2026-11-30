@@ -6,6 +6,7 @@ import (
 	"math/big"
 
 	"miniroll/internal/decimal"
+	"miniroll/internal/game"
 )
 
 const (
@@ -25,9 +26,9 @@ type Quote struct {
 // outcomes and payouts below the stake or outside the supported range.
 func NewQuote(bet Bet) (Quote, error) {
 
-	if bet.Stake < MinimumStake {
+	if bet.Stake < game.MinimumStake {
 
-		return Quote{}, fmt.Errorf("stake must be at least %s USDC", decimal.Format(MinimumStake, decimal.USDCScale))
+		return Quote{}, fmt.Errorf("stake must be at least %s USDC", decimal.Format(game.MinimumStake, decimal.USDCScale))
 	}
 	if bet.Target < 0 || bet.Target >= outcomeCount {
 

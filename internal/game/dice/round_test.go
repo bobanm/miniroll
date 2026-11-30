@@ -34,7 +34,7 @@ func TestRollsOnceAndPublishesVerifiableReceipt(t *testing.T) {
 
 		t.Fatalf("receipt did not preserve the inputs: %+v", receipt)
 	}
-	if _, err := receipt.verify(&commitment); err != nil {
+	if _, err := receipt.Verify(&commitment); err != nil {
 
 		t.Fatalf("could not verify receipt: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestRejectsTamperedReceipt(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			changed := receipt
 			change(&changed)
-			if _, err := changed.verify(&commitment); err == nil {
+			if _, err := changed.Verify(&commitment); err == nil {
 
 				t.Fatal("verified a tampered receipt")
 			}
@@ -122,7 +122,7 @@ func TestReplaysThePublishedDiceVector(t *testing.T) {
 		publishedCommitment *fairness.RoundCommitment
 		checksPassed        int
 	}{{&commitment, 5}, {nil, 4}} {
-		checks, err := receipt.verify(test.publishedCommitment)
+		checks, err := receipt.Verify(test.publishedCommitment)
 		if err != nil {
 
 			t.Fatalf("could not verify the published Dice vector: %v", err)
@@ -171,7 +171,7 @@ func TestReplaysThePublishedDiceVector(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			changed := receipt
 			test.change(&changed)
-			checks, err := changed.verify(test.publishedCommitment)
+			checks, err := changed.Verify(test.publishedCommitment)
 			if err == nil || !strings.Contains(err.Error(), test.reason) {
 
 				t.Fatalf("got error %v, want %q", err, test.reason)
@@ -189,7 +189,7 @@ func TestRejectsReceiptForAnotherGame(t *testing.T) {
 	commitment, serverSeed := fairness.CreateRoundCommitment("red-or-black")
 	proof := commitment.Reveal(serverSeed, fairness.GenerateRandomSeed())
 	receipt := Receipt{Proof: proof}
-	if _, err := receipt.verify(nil); err == nil {
+	if _, err := receipt.Verify(nil); err == nil {
 
 		t.Fatal("replayed another game's proof as Dice")
 	}

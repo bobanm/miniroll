@@ -10,7 +10,7 @@ import (
 func TestReplaysHMACAcrossDigests(t *testing.T) {
 
 	proof := getReferenceProof()
-	stream, serverSeedHash, err := proof.Replay()
+	stream, serverSeedHash, err := proof.replay()
 	if err != nil {
 
 		t.Fatal(err)
@@ -46,7 +46,7 @@ func TestRejectsInvalidProof(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			changed := proof
 			change(&changed)
-			if _, _, err := changed.Replay(); err == nil {
+			if _, _, err := changed.replay(); err == nil {
 
 				t.Fatal("accepted an invalid proof")
 			}
@@ -64,7 +64,7 @@ func TestRejectsMalformedRoundContext(t *testing.T) {
 	} {
 		changed := proof
 		change(&changed.RoundCommitment)
-		_, serverSeedHash, err := changed.Replay()
+		_, serverSeedHash, err := changed.replay()
 		if err == nil {
 
 			t.Fatalf("accepted malformed round commitment %+v", changed.RoundCommitment)

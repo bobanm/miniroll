@@ -25,7 +25,7 @@ func Run(input io.Reader, output io.Writer) error {
 func runMainMenu() error {
 
 	for {
-		choice, err := term.choose("🎲 Dice", "🚪 Exit")
+		choice, err := term.choose("🎲 Dice", "🎴 Red & Black", "🚪 Exit")
 		if err != nil {
 
 			return err
@@ -38,6 +38,11 @@ func runMainMenu() error {
 				return err
 			}
 		case 2:
+			if err := playRedBlack(); err != nil {
+
+				return err
+			}
+		case 3:
 			return nil
 		}
 	}

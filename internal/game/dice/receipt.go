@@ -1,9 +1,7 @@
 package dice
 
 import (
-	"errors"
 	"fmt"
-	"io"
 
 	"miniroll/internal/decimal"
 	"miniroll/internal/fairness"
@@ -16,30 +14,12 @@ type Receipt struct {
 	Outcome Outcome
 }
 
-// verify replays the draw and checks the roll, win status, and payout.
+// Verify replays the draw and checks the roll, win status, and payout.
 // An optional publishedCommitment argument is checked before replay. The returned checks list
 // the successful comparisons in order, even when verification stops at a failure.
-func (receipt Receipt) verify(publishedCommitment *fairness.RoundCommitment) ([]string, error) {
+func (receipt Receipt) Verify(publishedCommitment *fairness.RoundCommitment) ([]string, error) {
 
-	var checks []string
-
-	if receipt.Proof.RoundCommitment.Game != gameName {
-
-		return checks, fmt.Errorf("unsupported receipt game %q", receipt.Proof.RoundCommitment.Game)
-	}
-
-	if publishedCommitment != nil {
-		if receipt.Proof.RoundCommitment != *publishedCommitment {
-
-			return checks, errors.New("receipt does not match the original round commitment")
-		}
-		checks = append(checks, "Matched the original round commitment")
-	}
-
-	stream, serverSeedHash, err := receipt.Proof.Replay()
-	if serverSeedHash != "" {
-		checks = append(checks, "Matched server seed hash · "+serverSeedHash)
-	}
+	stream, checks, err := receipt.Proof.VerifyAndReplay(GameName, publishedCommitment)
 	if err != nil {
 
 		return checks, err
@@ -82,33 +62,6 @@ func (receipt Receipt) verify(publishedCommitment *fairness.RoundCommitment) ([]
 			decimal.FormatWithPrecision(outcome.Payout, decimal.USDCScale, decimal.USDCScale),
 			decimal.FormatWithPrecision(receipt.Outcome.Payout, decimal.USDCScale, decimal.USDCScale))
 	}
-	checks = append(checks, "Matched payout · "+decimal.Format(outcome.Payout, decimal.USDCScale)+" USDC")
 
-	return checks, nil
-}
-
-// WriteVerification writes the successful Dice receipt checks in order and returns
-// the first write error or the verification failure. On success it reports
-// whether the published commitment was also checked.
-func (receipt Receipt) WriteVerification(output io.Writer, publishedCommitment *fairness.RoundCommitment) error {
-
-	checks, verificationErr := receipt.verify(publishedCommitment)
-	for _, check := range checks {
-		if _, err := fmt.Fprintf(output, "✅ %s\n", check); err != nil {
-
-			return err
-		}
-	}
-	if verificationErr != nil {
-
-		return verificationErr
-	}
-
-	summary := "✅ Verified receipt consistency. Compare its round commitment with the one shown before the bet."
-	if publishedCommitment != nil {
-		summary = "✅ Receipt verified against the published round commitment"
-	}
-	_, err := fmt.Fprintln(output, summary)
-
-	return err
+	return append(checks, "Matched payout · "+decimal.Format(outcome.Payout, decimal.USDCScale)+" USDC"), nil
 }

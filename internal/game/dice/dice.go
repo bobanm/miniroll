@@ -2,9 +2,8 @@
 package dice
 
 const (
-	gameName           = "dice"
-	outcomeCount       = 10_000
-	MinimumStake int64 = 1_000_000
+	GameName     = "dice"
+	outcomeCount = 10_000
 )
 
 // Scale is the number of decimal places stored in a Dice target or roll.

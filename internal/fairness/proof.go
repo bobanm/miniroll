@@ -1,6 +1,7 @@
 package fairness
 
 import (
+	"errors"
 	"fmt"
 	"io"
 )
@@ -12,10 +13,37 @@ type Proof struct {
 	ServerSeed      string
 }
 
-// Replay reconstructs the stream from the proof's revealed seeds and round commitment.
+// VerifyAndReplay checks the game and optional published commitment before replay.
+// It returns the stream and the successful comparisons up to the first failure.
+func (proof Proof) VerifyAndReplay(game string, publishedCommitment *RoundCommitment) (io.Reader, []string, error) {
+
+	var checks []string
+
+	if proof.RoundCommitment.Game != game {
+
+		return nil, checks, fmt.Errorf("unsupported receipt game %q", proof.RoundCommitment.Game)
+	}
+
+	if publishedCommitment != nil {
+		if proof.RoundCommitment != *publishedCommitment {
+
+			return nil, checks, errors.New("receipt does not match the original round commitment")
+		}
+		checks = append(checks, "Matched the original round commitment")
+	}
+
+	stream, serverSeedHash, err := proof.replay()
+	if serverSeedHash != "" {
+		checks = append(checks, "Matched server seed hash · "+serverSeedHash)
+	}
+
+	return stream, checks, err
+}
+
+// replay reconstructs the stream from the proof's revealed seeds and round commitment.
 // It returns the stream and the matched server seed hash on success. If the
 // round context is invalid after the hash matches, it returns the hash with the error.
-func (proof Proof) Replay() (io.Reader, string, error) {
+func (proof Proof) replay() (io.Reader, string, error) {
 
 	serverSeed, err := parseHexSeed(proof.ServerSeed)
 	if err != nil {

@@ -2,9 +2,39 @@
 
 Miniroll is an interactive Go CLI for provably fair games.
 
-It uses rejection sampling to avoid modulo bias when drawing a random number. For Dice, it reads the stream as consecutive unsigned 16-bit big-endian values. It skips values at or above 60,000 so each possible roll has exactly six candidate values. The first accepted value modulo 10,000 is the roll in hundredths. When a digest runs out, increment the counter and continue.
+The project provides two commands.
 
-Miniroll verifies each round immediately after printing its receipt. The standalone `verify` command checks saved receipts.
+- `miniroll` lets you play Dice and Red & Black. It prints a receipt for each completed round and verifies it against the original round commitment.
+- `verify` checks a saved receipt offline by replaying the round from the recorded seeds and choices and checking the outcome and payout.
+
+## Randomness and precision
+
+### Round randomness
+
+Miniroll draws a fresh 32-byte server seed and a 16-byte round ID from the operating system's cryptographic random source. Before betting, it shows a round commitment containing the game identifier, round ID, and SHA-256 hash of the server seed. The player can supply text to hash with SHA-256 for the player seed or leave the input blank to generate a random seed. Miniroll reveals both seeds in the receipt once the round is complete.
+
+Each round uses a deterministic stream of HMAC-SHA-256 digests. The server seed is the key. Each message concatenates the game identifier (`dice` or `red-black`), the raw round ID, the raw player seed, and an eight-byte big-endian counter starting at zero. The stream generates the next digest when it runs out of bytes. The receipt supplies the inputs needed to reconstruct the same stream.
+
+The games use rejection sampling to turn those bytes into uniform choices. The sampler discards the incomplete group at the top of the candidate range before applying modulo. For Dice, two bytes give 65,536 possible candidates. Keeping only those below 60,000 gives each remainder modulo 10,000 exactly six candidates. That remainder is the roll in hundredths. Red & Black uses the same sampler to choose swap positions in its Fisher–Yates shuffle.
+
+### Dice and USDC precision
+
+Miniroll stores Dice targets and rolls as integer hundredths and USDC amounts as integer millionths. For example, `49.99` is stored as `4999`, and `1.25 USDC` is stored as `1250000`. This fixed-point representation avoids binary floating-point rounding in comparisons and payout calculations. The final payout rounds down once to a whole USDC subunit.
+
+The CLI parses decimal input directly into scaled integers. It accepts up to two fractional digits for Dice targets and six for USDC stakes. Terminal quotes and results display Dice values and USDC amounts with two fractional digits. Receipt JSON retains the full integer values for verification.
+
+## Architecture
+
+| Package | Responsibility |
+| --- | --- |
+| `cmd/miniroll` | Starts the interactive CLI. |
+| `cmd/verify` | Decodes a saved receipt and runs the appropriate game's verifier. |
+| `internal/cli` | Handles menus, parses user input, and prints and verifies completed receipts against their original commitments. |
+| `internal/fairness` | Implements seed commitments, deterministic HMAC streams, and unbiased sampling. |
+| `internal/game` | Defines the logic shared among all games. |
+| `internal/game/dice` | Owns Dice odds, payouts, round state, and receipt replay. |
+| `internal/game/redblack` | Owns the deck, draw and cash-out rules, round state, and receipt replay. |
+| `internal/decimal` | Parses and formats fixed-point values and defines USDC precision. |
 
 ## Run
 
@@ -23,18 +53,22 @@ go build -o bin/ ./cmd/...
 
 ## Dice
 
-### Play
+Rolls range from `0.00` to `99.99` in steps of `0.01`. An **Under** bet wins only if the roll is strictly below the player's target. An **Over** bet wins only if the roll is strictly above it. A roll that exactly matches the target loses either bet.
 
-Dice roll and USDC amounts are internally stored as integers, to preserve precision. They are formatted on input and output to user-friendly format with fractional digits.
+The payout multiplier is `0.99 / win probability`, which gives a 1% house edge before rounding. A winning payout includes the stake. Net profit equals the payout minus the stake, calculated before rounding for display.
 
-1. Select **Dice**. The CLI displays the round commitment before taking any bet inputs.
-2. Player can enter their own text which will be used to generate their player seed. Player can skip it too, in which case the app will generate a random player seed.
-3. Choose Under or Over, enter a target and a stake of at least 1 USDC, and review the quote before confirming.
-4. Miniroll prints the roll, payout, and net profit or loss. It then prints the receipt and verifies it against the original round commitment. It returns to the main menu on success and exits with an error if verification fails.
+## Red & Black
 
-Rolls range from `0.00` to `99.99` in steps of `0.01`. Under and Over are strict, so a tie loses. The house edge is 1% before the payout is rounded down. The payout multiplier is `0.99 / win probability`.
+Cards are drawn without replacement from a standard 52-card deck. The chance of a correct guess is the number of remaining cards of the chosen color divided by the total remaining. The **1.5% house edge applies on every draw**, so each winning step multiplies the current cash-out value by `0.985 / win probability`. All winning multipliers compound exactly before the final payout is rounded down.
 
-**Payout** is the total USDC returned to the player. A winning payout includes the stake. The quote shows both the potential payout and net profit on a win. Net profit is the payout minus the stake, calculated before rounding for display. A payout of 198.00 USDC on a stake of 100.00 USDC gives a net profit of 98.00 USDC. A loss pays 0.00 USDC.
+Miniroll automatically cashes out at the amount already earned and explains why in two cases.
+
+1. **Color exhaustion.** A winning draw leaves only one color in the deck, so the next card's color is certain.
+2. **Compounding exceeds the payout limit.** After a win, both possible winning payouts for the next draw exceed the `int64` limit of about 9.22 trillion USDC. The receipt records `payoutLimit` as the end reason.
+
+   For example, a 1 USDC stake grows to about 7.18 trillion USDC after 45 correct guesses alternating Red and Black, starting with Red. Another win would pay about 16.50 trillion USDC on Red or 12.37 trillion USDC on Black. Both exceed the limit, so Miniroll pays out the 7.18 trillion USDC already earned.
+
+Miniroll offers a guess only if its winning payout fits within the limit. It rejects a starting stake if the first winning payout would overflow.
 
 ## Verify offline
 
@@ -44,20 +78,6 @@ Copy the **Receipt** JSON line between the dashed dividers and pass it as one qu
 ./bin/verify '<receipt JSON>'
 ```
 
-Both commands report the server seed hash, reconstructed roll, win status, and payout checks. Miniroll also compares the receipt with the original round commitment. Verification stops at the first failure. The standalone command exits with `0` for a consistent receipt, `1` for a verification or output error, and `2` for incorrect usage.
+Both commands check the revealed server seed against its hash and replay the recorded choices to verify the outcome and payout. Miniroll also checks each completed receipt against the original commitment shown before play. When verifying a saved receipt offline, retain that commitment separately and compare it with `Proof.RoundCommitment` in the receipt.
 
-The receipt contains the round commitment, seeds, bet, and outcome. The standalone verifier checks that the revealed server seed hashes to `ServerSeedHash` and that the roll and payout follow from the recorded inputs. To verify which commitment was shown before play, retain the **Round commitment** separately and compare it with `Proof.RoundCommitment` in the receipt.
-
-Receipt JSON stores `Target` and `Roll` as non-negative integer hundredths, so `7059` means 70.59. It stores `Stake` and `Payout` as integer millionths of USDC, so `1000000` means 1 USDC.
-
-For an independent implementation, each HMAC-SHA-256 digest uses the decoded 32-byte server seed as its key. Its message concatenates ASCII `dice`, the decoded 16-byte round ID, the decoded 32-byte player seed, and an eight-byte big-endian counter starting at zero.
-
-This example receipt reconstructs `70.59`. A stake of 100.250001 USDC at `1.98x` pays 198.495001 USDC after rounding down to the smallest unit. The terminal shows 198.50 USDC.
-
-```json
-{"Proof":{"RoundCommitment":{"Game":"dice","RoundID":"1445fdf508499c7aa44964a1686c8da3","ServerSeedHash":"49de050c406211ab2ee30b9036099bf3983cbbf51b175185323e87ec89247c80"},"PlayerSeed":"7b408b7cbdbbfbc2f898dbabec6ac7355f3827459dc53501fb699b42b95ce36a","ServerSeed":"f6fbe7001a0f26f75c446ddc77a13d24b0d970225ce11b3c167ee696a8593358"},"Bet":{"Direction":"over","Target":4999,"Stake":100250001},"Outcome":{"Roll":7059,"Won":true,"Payout":198495001}}
-```
-
-## Develop
-
-`cmd/miniroll` starts the interactive menu in `internal/cli`. The optional `cmd/verify` command reads saved receipts. Both use `internal/game/dice` for receipt verification and reporting. That package also owns Dice rules and round state. `internal/fairness` owns seed commitments, digest generation, and unbiased bounded sampling for any game.
+Verification stops at the first failure. The standalone command exits with `0` for a consistent receipt, `1` for a verification or output error, and `2` for incorrect usage.
