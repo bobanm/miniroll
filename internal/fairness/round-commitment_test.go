@@ -7,7 +7,7 @@ import (
 
 func TestEncodesStreamMessage(t *testing.T) {
 
-	commitment := RoundCommitment{Game: "dice", RoundID: "000102030405060708090a0b0c0d0e0f"}
+	commitment := RoundCommitment{GameID: "dice", RoundID: "000102030405060708090a0b0c0d0e0f"}
 	playerSeed := Seed{0: 0xaa, 31: 0xbb}
 	const expectedMessage = "64696365" +
 		"000102030405060708090a0b0c0d0e0f" +

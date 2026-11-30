@@ -36,7 +36,7 @@ func main() {
 // decodeReceipt reads the game identifier and decodes the JSON into that game's receipt.
 func decodeReceipt(data []byte) (game.VerifiableReceipt, error) {
 
-	// 1. Get the game name from provided raw JSON data
+	// 1. Get the game ID from provided raw JSON data
 	var header struct {
 		Proof fairness.Proof
 	}
@@ -47,14 +47,14 @@ func decodeReceipt(data []byte) (game.VerifiableReceipt, error) {
 
 	// 2. Initialize appropriate receipt to hold JSON data
 	var receipt game.VerifiableReceipt
-	switch gameName := header.Proof.RoundCommitment.Game; gameName {
-	case dice.GameName:
+	switch gameID := header.Proof.RoundCommitment.GameID; gameID {
+	case dice.GameID:
 		receipt = &dice.Receipt{}
-	case redblack.GameName:
+	case redblack.GameID:
 		receipt = &redblack.Receipt{}
 	default:
 
-		return nil, fmt.Errorf("unsupported receipt game %q", gameName)
+		return nil, fmt.Errorf("unsupported receipt game %q", gameID)
 	}
 
 	// 3. Unmarshal provided raw JSON data into the receipt

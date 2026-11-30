@@ -61,7 +61,7 @@ func TestRejectsTamperedReceipt(t *testing.T) {
 		"changes win status":        func(r *Receipt) { r.Outcome.Won = !r.Outcome.Won },
 		"changes the payout":        func(r *Receipt) { r.Outcome.Payout++ },
 		"uses a negative payout":    func(r *Receipt) { r.Outcome.Payout = -1 },
-		"changes the game":          func(r *Receipt) { r.Proof.RoundCommitment.Game = "red-or-black" },
+		"changes the game ID":       func(r *Receipt) { r.Proof.RoundCommitment.GameID = "red-or-black" },
 		"uses a negative target":    func(r *Receipt) { r.Bet.Target = -1 },
 		"uses an invalid bet":       func(r *Receipt) { r.Bet.Stake = 0 },
 	}
@@ -82,7 +82,7 @@ func TestReplaysThePublishedDiceVector(t *testing.T) {
 	const receiptJSON = `{
 		"Proof": {
 			"RoundCommitment": {
-				"Game": "dice",
+				"GameID": "dice",
 				"RoundID": "1445fdf508499c7aa44964a1686c8da3",
 				"ServerSeedHash": "49de050c406211ab2ee30b9036099bf3983cbbf51b175185323e87ec89247c80"
 			},

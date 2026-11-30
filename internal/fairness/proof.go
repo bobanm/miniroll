@@ -13,15 +13,15 @@ type Proof struct {
 	ServerSeed      string
 }
 
-// VerifyAndReplay checks the game and optional published commitment before replay.
+// VerifyAndReplay checks the game ID and optional published commitment before replay.
 // It returns the stream and the successful comparisons up to the first failure.
-func (proof Proof) VerifyAndReplay(game string, publishedCommitment *RoundCommitment) (io.Reader, []string, error) {
+func (proof Proof) VerifyAndReplay(gameID string, publishedCommitment *RoundCommitment) (io.Reader, []string, error) {
 
 	var checks []string
 
-	if proof.RoundCommitment.Game != game {
+	if proof.RoundCommitment.GameID != gameID {
 
-		return nil, checks, fmt.Errorf("unsupported receipt game %q", proof.RoundCommitment.Game)
+		return nil, checks, fmt.Errorf("unsupported receipt game %q", proof.RoundCommitment.GameID)
 	}
 
 	if publishedCommitment != nil {

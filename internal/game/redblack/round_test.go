@@ -12,7 +12,7 @@ import (
 	"miniroll/internal/fairness"
 )
 
-const replayReceiptJSON = `{"Proof":{"RoundCommitment":{"Game":"red-black","RoundID":"1445fdf508499c7aa44964a1686c8da3","ServerSeedHash":"49de050c406211ab2ee30b9036099bf3983cbbf51b175185323e87ec89247c80"},"PlayerSeed":"7b408b7cbdbbfbc2f898dbabec6ac7355f3827459dc53501fb699b42b95ce36a","ServerSeed":"f6fbe7001a0f26f75c446ddc77a13d24b0d970225ce11b3c167ee696a8593358"},"Stake":100250001,"Outcome":{"Steps":[{"Guess":"black","Card":{"Rank":"K","Suit":"clubs"}},{"Guess":"red","Card":{"Rank":"A","Suit":"hearts"}}],"EndReason":"cashOut","Payout":381578301}}`
+const replayReceiptJSON = `{"Proof":{"RoundCommitment":{"GameID":"red-black","RoundID":"1445fdf508499c7aa44964a1686c8da3","ServerSeedHash":"49de050c406211ab2ee30b9036099bf3983cbbf51b175185323e87ec89247c80"},"PlayerSeed":"7b408b7cbdbbfbc2f898dbabec6ac7355f3827459dc53501fb699b42b95ce36a","ServerSeed":"f6fbe7001a0f26f75c446ddc77a13d24b0d970225ce11b3c167ee696a8593358"},"Stake":100250001,"Outcome":{"Steps":[{"Guess":"black","Card":{"Rank":"K","Suit":"clubs"}},{"Guess":"red","Card":{"Rank":"A","Suit":"hearts"}}],"EndReason":"cashOut","Payout":381578301}}`
 
 func TestCompletesAndReplaysThePublishedRound(t *testing.T) {
 

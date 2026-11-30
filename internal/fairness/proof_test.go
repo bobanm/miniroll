@@ -58,7 +58,7 @@ func TestRejectsMalformedRoundContext(t *testing.T) {
 
 	proof := getReferenceProof()
 	for _, change := range []func(*RoundCommitment){
-		func(commitment *RoundCommitment) { commitment.Game = "" },
+		func(commitment *RoundCommitment) { commitment.GameID = "" },
 		func(commitment *RoundCommitment) { commitment.RoundID = "ab" },
 		func(commitment *RoundCommitment) { commitment.RoundID = strings.Repeat("g", 32) },
 	} {
@@ -80,7 +80,7 @@ func getReferenceProof() Proof {
 
 	return Proof{
 		RoundCommitment: RoundCommitment{
-			Game:           "dice",
+			GameID:         "dice",
 			RoundID:        "1445fdf508499c7aa44964a1686c8da3",
 			ServerSeedHash: "49de050c406211ab2ee30b9036099bf3983cbbf51b175185323e87ec89247c80",
 		},

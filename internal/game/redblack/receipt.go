@@ -57,7 +57,7 @@ func (receipt Receipt) GetNetProfit() int64 {
 // It returns the successful checks up to the first failure.
 func (receipt Receipt) Verify(publishedCommitment *fairness.RoundCommitment) ([]string, error) {
 
-	stream, checks, err := receipt.Proof.VerifyAndReplay(GameName, publishedCommitment)
+	stream, checks, err := receipt.Proof.VerifyAndReplay(GameID, publishedCommitment)
 	if err != nil {
 
 		return checks, err

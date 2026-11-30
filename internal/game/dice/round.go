@@ -19,7 +19,7 @@ type Round struct {
 // CreateRound generates a Dice round commitment and retains its private server seed.
 func CreateRound() *Round {
 
-	commitment, seed := fairness.CreateRoundCommitment(GameName)
+	commitment, seed := fairness.CreateRoundCommitment(GameID)
 
 	return &Round{Commitment: commitment, serverSeed: seed}
 }

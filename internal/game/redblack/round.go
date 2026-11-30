@@ -12,8 +12,8 @@ import (
 	"miniroll/internal/game"
 )
 
-// GameName identifies Red & Black receipts and separates their HMAC streams.
-const GameName = "red-black"
+// GameID identifies Red & Black receipts and separates their HMAC streams.
+const GameID = "red-black"
 
 // Round retains the server seed and the hidden deck until the round ends.
 type Round struct {
@@ -29,7 +29,7 @@ type Round struct {
 // CreateRound generates a public commitment to the server seed before accepting input.
 func CreateRound() *Round {
 
-	commitment, serverSeed := fairness.CreateRoundCommitment(GameName)
+	commitment, serverSeed := fairness.CreateRoundCommitment(GameID)
 
 	return &Round{Commitment: commitment, serverSeed: serverSeed}
 }

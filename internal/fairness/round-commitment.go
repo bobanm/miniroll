@@ -15,20 +15,20 @@ const roundIDSize = 16
 
 // RoundCommitment contains the round identifiers and server seed hash shown before betting.
 type RoundCommitment struct {
-	Game           string
+	GameID         string
 	RoundID        string
 	ServerSeedHash string
 }
 
 // CreateRoundCommitment returns the public round commitment and the private server seed.
-func CreateRoundCommitment(game string) (RoundCommitment, Seed) {
+func CreateRoundCommitment(gameID string) (RoundCommitment, Seed) {
 
 	var roundID [roundIDSize]byte
 	rand.Read(roundID[:])
 	seed := GenerateRandomSeed()
 
 	return RoundCommitment{
-		Game:           game,
+		GameID:         gameID,
 		RoundID:        hex.EncodeToString(roundID[:]),
 		ServerSeedHash: calculateServerSeedHash(seed),
 	}, seed
@@ -54,10 +54,10 @@ func (commitment RoundCommitment) CreateRandomStream(serverSeed, playerSeed Seed
 	return &digestStream{seed: serverSeed, message: message, offset: sha256.Size}, serverSeedHash, nil
 }
 
-// encodeStreamMessage validates the game and round ID and encodes the HMAC input.
+// encodeStreamMessage validates the game ID and round ID and encodes the HMAC input.
 func (commitment RoundCommitment) encodeStreamMessage(playerSeed Seed) ([]byte, error) {
 
-	if commitment.Game == "" || len(commitment.RoundID) != hex.EncodedLen(roundIDSize) {
+	if commitment.GameID == "" || len(commitment.RoundID) != hex.EncodedLen(roundIDSize) {
 
 		return nil, errors.New("invalid round context")
 	}
@@ -68,9 +68,9 @@ func (commitment RoundCommitment) encodeStreamMessage(playerSeed Seed) ([]byte, 
 	}
 
 	// The round ID, player seed and counter have fixed widths, so the game
-	// name has an unambiguous boundary without a delimiter.
-	message := make([]byte, 0, len(commitment.Game)+len(roundID)+len(playerSeed)+8)
-	message = append(message, commitment.Game...)
+	// ID has an unambiguous boundary without a delimiter.
+	message := make([]byte, 0, len(commitment.GameID)+len(roundID)+len(playerSeed)+8)
+	message = append(message, commitment.GameID...)
 	message = append(message, roundID[:]...)
 	message = append(message, playerSeed[:]...)
 

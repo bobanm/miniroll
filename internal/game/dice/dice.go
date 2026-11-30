@@ -2,7 +2,7 @@
 package dice
 
 const (
-	GameName     = "dice"
+	GameID       = "dice"
 	outcomeCount = 10_000
 )
 

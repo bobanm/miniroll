@@ -19,7 +19,7 @@ type Receipt struct {
 // the successful comparisons in order, even when verification stops at a failure.
 func (receipt Receipt) Verify(publishedCommitment *fairness.RoundCommitment) ([]string, error) {
 
-	stream, checks, err := receipt.Proof.VerifyAndReplay(GameName, publishedCommitment)
+	stream, checks, err := receipt.Proof.VerifyAndReplay(GameID, publishedCommitment)
 	if err != nil {
 
 		return checks, err
