@@ -50,7 +50,7 @@ func TestFormatsTwoFractionalDigitsByDefault(t *testing.T) {
 	} {
 		if got := Format(test.value, test.scale); got != test.want {
 
-			t.Fatalf("formatted %d with %d stored fractional digits as %s, want %s",
+			t.Fatalf("formatted %d at scale %d as %s, want %s",
 				test.value, test.scale, got, test.want)
 		}
 	}
@@ -70,7 +70,7 @@ func TestFormatsDecimalsAtTheRequestedPrecision(t *testing.T) {
 	} {
 		if got := FormatWithPrecision(test.value, test.scale, test.fractionDigits); got != test.want {
 
-			t.Fatalf("formatted %d with %d stored digits and %d displayed digits as %s, want %s",
+			t.Fatalf("formatted %d at scale %d with %d displayed digits as %s, want %s",
 				test.value, test.scale, test.fractionDigits, got, test.want)
 		}
 	}
@@ -83,7 +83,7 @@ func TestRejectsInvalidOrOutOfRangeDecimals(t *testing.T) {
 		inputs []string
 	}{
 		{2, []string{"-", "+", "+-1", ".5", "-.5", "+.5", "2.", "2.003", "1e1", "5.0.1", "5.ab"}},
-		{6, []string{"", ".50", "1.", "1.0000001", "1e2", "5.0.1", "9223372036854.775808", "-9223372036854.775809"}},
+		{USDCScale, []string{"", ".50", "1.", "1.0000001", "1e2", "5.0.1", "9223372036854.775808", "-9223372036854.775809"}},
 	} {
 		for _, input := range test.inputs {
 			if _, err := Parse(input, test.scale); err == nil {

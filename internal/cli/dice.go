@@ -36,8 +36,8 @@ func playDice() error {
 		bet.Direction,
 		decimal.Format(bet.Target, dice.Scale),
 	)
-	term.print("Win chance %s%% · Payout multiplier %sx\n",
-		decimal.Format(quote.GetWinningOutcomes(), 2),
+	term.print("Win chance %.2f%% · Payout multiplier %sx\n",
+		100*quote.GetWinProbability(),
 		quote.GetMultiplier().FloatString(6),
 	)
 	term.print("Winning payout %s USDC · Net profit on win %s USDC\n",

@@ -9,7 +9,8 @@ import (
 	"strings"
 )
 
-// USDCScale is the number of decimal places stored in a USDC amount.
+// USDCScale is the base-10 exponent used to store USDC amounts.
+// Multiply an amount in USDC by 10^USDCScale to express it in integer subunits.
 const USDCScale = 6
 const defaultFractionDigits = 2
 

@@ -8,20 +8,20 @@ import (
 func TestQuotesStrictOddsAndRoundsPayoutDown(t *testing.T) {
 
 	tests := []struct {
-		name       string
-		bet        Bet
-		outcomes   int64
-		payout     int64
-		profit     int64
-		multiplier string
+		name        string
+		bet         Bet
+		probability float64
+		payout      int64
+		profit      int64
+		multiplier  string
 	}{
-		{"accepts a stake of exactly one USDC", Bet{Under, 50_00, 1_000_000}, 5_000, 1_980_000, 980_000, "99/50"},
-		{"quotes Under", Bet{Under, 50_00, 100_000_000}, 5_000, 198_000_000, 98_000_000, "99/50"},
-		{"quotes Over", Bet{Over, 50_00, 100_000_000}, 4_999, 198_039_607, 98_039_607, "9900/4999"},
-		{"rounds down to one millionth of USDC", Bet{Under, 50_00, 100_250_001}, 5_000, 198_495_001, 98_245_000, "99/50"},
-		{"allows a break-even win", Bet{Under, 99_00, 100_000_000}, 9_900, 100_000_000, 0, "1"},
-		{"handles one winning roll", Bet{Over, 99_98, 1_020_000}, 1, 10_098_000_000, 10_096_980_000, "9900"},
-		{"handles the maximum final payout", Bet{Over, 99, math.MaxInt64}, 9_900, math.MaxInt64, 0, "1"},
+		{"accepts a stake of exactly one USDC", Bet{Under, 50_00, 1_000_000}, 0.5, 1_980_000, 980_000, "99/50"},
+		{"quotes Under", Bet{Under, 50_00, 100_000_000}, 0.5, 198_000_000, 98_000_000, "99/50"},
+		{"quotes Over", Bet{Over, 50_00, 100_000_000}, 0.4999, 198_039_607, 98_039_607, "9900/4999"},
+		{"rounds down to one millionth of USDC", Bet{Under, 50_00, 100_250_001}, 0.5, 198_495_001, 98_245_000, "99/50"},
+		{"allows a break-even win", Bet{Under, 99_00, 100_000_000}, 0.99, 100_000_000, 0, "1"},
+		{"handles one winning roll", Bet{Over, 99_98, 1_020_000}, 0.0001, 10_098_000_000, 10_096_980_000, "9900"},
+		{"handles the maximum final payout", Bet{Over, 99, math.MaxInt64}, 0.99, math.MaxInt64, 0, "1"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -30,9 +30,12 @@ func TestQuotesStrictOddsAndRoundsPayoutDown(t *testing.T) {
 
 				t.Fatal(err)
 			}
-			if quote.GetWinningOutcomes() != test.outcomes || quote.GetWinningPayout() != test.payout || quote.GetMultiplier().RatString() != test.multiplier {
+			if probability := quote.GetWinProbability(); probability != test.probability {
+				t.Fatalf("got win probability %g, want %g", probability, test.probability)
+			}
+			if quote.GetWinningPayout() != test.payout || quote.GetMultiplier().RatString() != test.multiplier {
 
-				t.Fatalf("got %d winning outcomes, %d payout and %s multiplier", quote.GetWinningOutcomes(), quote.GetWinningPayout(), quote.GetMultiplier().RatString())
+				t.Fatalf("got %d payout and %s multiplier", quote.GetWinningPayout(), quote.GetMultiplier().RatString())
 			}
 			if profit := quote.GetWinningProfit(); profit != test.profit {
 
@@ -115,9 +118,10 @@ func TestResolvesRollsAndLosesOnTies(t *testing.T) {
 				t.Fatalf("%s %d resolved to %+v, %v", direction, roll, got, err)
 			}
 		}
-		if wins != quote.GetWinningOutcomes() {
+		wantProbability := float64(wins) / outcomeCount
+		if probability := quote.GetWinProbability(); probability != wantProbability {
 
-			t.Fatalf("%s counted %d wins, quoted %d", direction, wins, quote.GetWinningOutcomes())
+			t.Fatalf("%s counted a win probability of %g, quoted %g", direction, wantProbability, probability)
 		}
 		for _, roll := range []int64{-1, outcomeCount} {
 			if _, err := quote.resolve(roll); err == nil {

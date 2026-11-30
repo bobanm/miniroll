@@ -70,10 +70,10 @@ func NewQuote(bet Bet) (Quote, error) {
 	return Quote{bet: bet, winningOutcomes: winningOutcomes, winningPayout: payout.Int64()}, nil
 }
 
-// GetWinningOutcomes returns how many of the 10,000 possible rolls win.
-func (quote Quote) GetWinningOutcomes() int64 {
+// GetWinProbability returns the win probability as a fraction for display.
+func (quote Quote) GetWinProbability() float64 {
 
-	return quote.winningOutcomes
+	return float64(quote.winningOutcomes) / outcomeCount
 }
 
 // GetWinningPayout returns the USDC paid on a win, including the stake.
