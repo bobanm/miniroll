@@ -1,4 +1,4 @@
-# Miniroll
+<img src="https://github.com/user-attachments/assets/86b1ee8b-5870-4c94-8fc2-e3a63a32602f" />
 
 Miniroll is an interactive Go CLI for provably fair games.
 
