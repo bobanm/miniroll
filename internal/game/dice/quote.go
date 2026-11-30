@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	houseEdgePct   = 1
-	returnOutcomes = outcomeCount * (100 - houseEdgePct) / 100
+	houseEdgeBP    = 100 // 1%.
+	returnOutcomes = outcomeCount * (10_000 - houseEdgeBP) / 10_000
 )
 
 // Quote describes a validated bet and its terms before the roll is drawn.

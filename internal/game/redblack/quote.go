@@ -6,10 +6,7 @@ import (
 	"math/big"
 )
 
-const (
-	basisPointsPerUnit   = 10_000
-	houseEdgeBasisPoints = 150 // 1.5%.
-)
+const houseEdgeBP = 150 // 1.5%.
 
 // Quote gives the odds, step multiplier, payout, and net profit after a win.
 // Payout and NetProfit are in USDC subunits.
@@ -50,7 +47,7 @@ func newQuote(round *Round, guess Color) (Quote, error) {
 	}
 
 	remainingCards := int64(len(round.deck))
-	multiplier := big.NewRat((basisPointsPerUnit-houseEdgeBasisPoints)*remainingCards, basisPointsPerUnit*matchingCards)
+	multiplier := big.NewRat((10_000-houseEdgeBP)*remainingCards, 10_000*matchingCards)
 	winningValue := new(big.Rat).Mul(round.value, multiplier)
 	payout := new(big.Int).Quo(winningValue.Num(), winningValue.Denom())
 	if !payout.IsInt64() {
